@@ -1,10 +1,10 @@
-# Evaluación de Desempeño: Controlador Go to Goal en ROS 2
+# Evaluación de Desempeño: Controlador Go to Goal
 
 ## Parte 4: Tabla Comparativa de Resultados
 
 Tras realizar los experimentos con las 5 configuraciones de ganancias propuestas, se obtuvieron las siguientes métricas de desempeño:
 
-| Caso | $k_p$ Lineal | $k_p$ Angular | Tiempo (s) | Error Final | Distancia Recorrida | Oscilaciones |
+| Caso | Kp Lineal | Kp Angular | Tiempo (s) | Error Final | Distancia Recorrida | Oscilaciones |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **A** | 0.2 | 1.0 | 21.78 | 0.0993 | 3.48 | 0 |
 | **B** | 0.5 | 2.5 | 8.58 | 0.0994 | 3.47 | 0 |
@@ -16,42 +16,50 @@ Tras realizar los experimentos con las 5 configuraciones de ganancias propuestas
 
 ## Parte 5: Visualización y Análisis Experimental
 
-En esta sección se presentan las gráficas obtenidas mediante **rqt_plot**. Se analizó el comportamiento de la posición ($x, y$) y las velocidades ($	ext{linear } x, 	ext{angular } z$).
+En esta sección se presentan las gráficas obtenidas mediante **rqt_plot**. Se analizó el comportamiento de la posición (x, y) y las velocidades (lineal y angular).
 
-### Análisis de los Casos Estables (A, B, C, D)
-En los primeros cuatro casos, el sistema presenta un comportamiento **críticamente amortiguado** o **sobreamortiguado**. 
-- **Error de distancia:** Las señales de posición convergen de manera asintótica hacia el valor objetivo (8.0) sin sobrepasarlo.
-- **Velocidades:** La velocidad lineal inicia en su punto máximo y decae suavemente, evitando cambios bruscos de dirección.
+### Evidencia de los Experimentos
 
-### Análisis del Caso Inestable (E)
-El Caso E demuestra los límites físicos del controlador:
-- **Oscilaciones:** Con una ganancia angular de 15.0, el robot presenta 13 oscilaciones. En la gráfica se observa cómo la señal de velocidad angular oscila violentamente entre valores positivos y negativos.
-- **Overshoot:** El robot sobrepasa la meta constantemente, lo que incrementa la distancia recorrida a 3.54m (en comparación con los 3.47m de los casos ideales).
+#### Caso A: Ganancias Mínimas (Sistema Sobreamortiguado)
+![Gráfica Caso A](grafica_caso_A.png)
+*Se observa una respuesta extremadamente lenta con velocidades lineales muy bajas.*
+
+#### Caso B y C: Incremento de Ganancias
+![Gráfica Caso B](grafica_caso_B.png)
+![Gráfica Caso C](grafica_caso_C.png)
+
+#### Caso D: Configuración Óptima
+![Gráfica Caso D](grafica_caso_D.png)
+*Punto de equilibrio ideal: máxima rapidez sin presentar oscilaciones.*
+
+#### Caso E: Ganancias Críticas (Sistema Inestable)
+![Gráfica Caso E](grafica_caso_E.png)
+*Se observan 13 oscilaciones violentas en la velocidad angular y un ligero "overshoot" en la posición.*
 
 ---
 
 ## Parte 6: Análisis de Ingeniería
 
 ### Identify
-1. **¿Cuáles son los objetivos principales del controlador?** Llevar al robot desde una posición inicial hasta una coordenada $(x, y)$ con una orientación final $	heta$ específica, minimizando el tiempo de llegada y el error de estado estable.
-2. **¿Qué restricciones de diseño identificaste?** Límites de velocidad máxima permitidos por el simulador, la zona muerta de error (0.1m) para evitar que el robot intente corregir distancias microscópicas infinitamente, y la estabilidad mecánica del sistema.
+1. **¿Cuáles son los objetivos principales del controlador?** Llevar al robot desde una posición inicial hasta una coordenada (x, y) con una orientación final específica, minimizando el tiempo de llegada y el error de estado estable.
+2. **¿Qué restricciones de diseño identificaste?** Límites de velocidad máxima del simulador, la zona muerta de error (0.1m) para evitar oscilaciones infinitas, y la estabilidad mecánica.
 
 ### Analyze
-3. **¿Cómo afectan las ganancias del controlador al desempeño?** Las ganancias actúan como el "brío" del sistema. Ganancias bajas resultan en sistemas lentos pero muy estables (Caso A). Ganancias altas reducen drásticamente el tiempo de respuesta pero inducen oscilaciones e inestabilidad si superan los límites del sistema (Caso E).
-4. **¿Qué métricas fueron más importantes para evaluar el sistema?** El **Tiempo de llegada** para medir eficiencia y el **Número de Oscilaciones** para medir la calidad del movimiento y la estabilidad.
+3. **¿Cómo afectan las ganancias al desempeño?** Las ganancias determinan la agresividad del sistema. Ganancias bajas resultan en sistemas lentos (Caso A). Ganancias muy altas inducen inestabilidad y oscilaciones (Caso E).
+4. **¿Qué métricas fueron más importantes?** El **Tiempo de llegada** y el **Número de Oscilaciones**.
 
 ### Develop Solutions
-5. **¿Qué estrategia utilizaste para mejorar el controlador?** Se implementó una lógica de control proporcional de dos etapas: una fase de traslación hacia el punto y una fase de rotación pura en el sitio para ajustar el ángulo final $	heta$.
-6. **¿Qué combinación de ganancias produjo el mejor resultado?** El **Caso D** ($k_p\_linear=2.0, k_p\_angular=8.0$), ya que logró el tiempo más bajo (menos de 2 segundos) manteniendo cero oscilaciones.
+5. **¿Qué estrategia utilizaste?** Un controlador proporcional de dos etapas: traslación hacia el punto y rotación final para ajustar el ángulo.
+6. **¿Qué combinación produjo el mejor resultado?** El **Caso D** (2.0 lineal, 8.0 angular), por ser el más veloz sin oscilar.
 
 ### Evaluate Solutions
-7. **¿Qué controlador tuvo mejor desempeño y por qué?** El del Caso D. Es el punto de equilibrio óptimo: es el más rápido de todos los casos que no presentan inestabilidad ni overshoot.
-8. **¿Qué trade-offs observaste entre rapidez y estabilidad?** Se observó un compromiso directo: para ganar velocidad, se debe aumentar la ganancia, lo cual acerca al sistema al borde de la inestabilidad. Pasar de 1.99s a 1.60s implicó sacrificar la estabilidad total (de 0 a 13 oscilaciones).
+7. **¿Qué controlador tuvo mejor desempeño?** El Caso D, por ser el punto de equilibrio óptimo entre rapidez y estabilidad.
+8. **¿Qué trade-offs observaste?** El compromiso entre rapidez y estabilidad: ganar 0.39s (Caso E vs D) costó sacrificar la estabilidad con 13 oscilaciones.
 
 ### Sustainability
-9. **¿Por qué minimizar oscilaciones y trayectorias innecesarias puede ser importante en robots reales?** En el mundo real, cada movimiento innecesario consume energía de la batería y genera fricción en los componentes mecánicos, reduciendo la vida útil del robot.
-10. **¿Cómo impacta la eficiencia de movimiento en:**
-   - **Consumo energético:** Menos oscilaciones significan un flujo de corriente más constante y menor consumo total.
-   - **Desgaste mecánico:** Evita el estrés en los engranajes y servomotores causado por cambios de giro repentinos.
-   - **Seguridad:** Un robot estable es predecible; un robot que oscila (como el Caso E) puede golpear objetos o personas a su alrededor.
-   - **Sostenibilidad:** Movimientos óptimos reducen la necesidad de mantenimiento correctivo y el desperdicio de energía, haciendo la operación más sustentable a largo plazo.
+9. **¿Por qué minimizar oscilaciones es importante en robots reales?** Reduce el consumo de energía y evita el estrés mecánico innecesario, prolongando la vida del robot.
+10. **Impacto en eficiencia:**
+   - **Consumo energético:** Menos oscilaciones equivalen a un uso de batería más eficiente.
+   - **Desgaste mecánico:** Evita daños en engranajes por cambios bruscos de dirección.
+   - **Seguridad:** Un robot estable es predecible y seguro para operar cerca de personas.
+   - **Sostenibilidad:** Optimizar movimientos reduce el mantenimiento y el desperdicio energético.
